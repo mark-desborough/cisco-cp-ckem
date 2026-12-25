@@ -1,6 +1,8 @@
 # cisco-cp-ckem
 Cisco Unified IP Color Key Expansion Module
 
+This repo is designed to store information about Cisco Phone expansion modules. With the goal of repurposing the screen on the CP-CKEM-C= to be usable/controllable over USB.
+Information is generally not freely available, so any contributions are welcome.
 
 ## Family Tree: 
 
