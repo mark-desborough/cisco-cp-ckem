@@ -13,7 +13,7 @@
 | USB Strings | Mfr: `Cisco Systems, Inc.` \| Prod: `Longsword KEM` | Mfr: `FOX` \| Prod: `KEM` \| Serial: `3` |
 | Class/Sub/Proto | `255 / 255 / 255` (Vendor Specific) | `255` (Vendor Specific) |
 | Power | Self-Powered (`0xc0`), `MaxPower 2mA` (36–60V isolated flyback) | Unknown |
-| Platform / FW | ARM MCU + Xilinx Spartan FPGA \| `ckem.*` | Linux `3.4.110-rt140-v1.3.5-rc3+` ARMv5 \| `wkem.*` |
+| Platform / FW | MIPS32 big-endian Cisco ASIC (08-0730-03) MCU + Xilinx Spartan FPGA \| `ckem.*` | Linux `3.4.110-rt140-v1.3.5-rc3+` ARMv5 \| `wkem.*` |
 | Spine Interface | 8-pin + dummy USB mechanical/shield plug | 4 flat pads + USB socket |
 
 ## CP-CKEM-C= Spine Pinout & Isolation Bridge
