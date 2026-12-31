@@ -56,6 +56,47 @@
 - **CP-BEKEM Spine:** Compare the 4 flat pads on `CP-BEKEM` (`1836:1235`)—likely drops the USB lines on the pads (moving USB to the actual USB socket) while keeping `36–60V DC+/-`, `GND`, and `1-Wire ID` on the 4 flat pads.
 - **Protocol Mapping:** Inspect `lkem.ko` and `g_kem.ko` to document command framing across EP1 OUT, EP2 IN, and EP3 IN.
 
+## USB Protocol for the CP-CKEM-C=
+
+### Transport & Host Binding
+- **Device:** Cisco CP-CKEM (`0698:e8e9`), interface `0` (detach kernel driver if active, `set_configuration()`, claim `0`).
+- **Endpoints:** `EP_OUT` (bulk/frame writes), `EP_INTR_IN` (64B event/ACK drain with short timeouts).
+- **TX chunking:** Split frames into 640-byte chunks; pace with ~20–50 ms sleeps and drain `EP_INTR_IN`.
+- **Sequence:** `u16` big-endian (`1..0xFFFF`, wrap `0 -> 1`), mirrored in ACK traffic.
+
+### Wire Framing
+- **Layout:** `>BHHI` + `payload` + `0x20` trailer
+  - `0x10` SOF (1B)
+  - `seq` (u16 BE)
+  - `msg_id` (u16 BE)
+  - `len` (u32 BE)
+  - `payload` (`len` bytes)
+  - `0x20` EOF (1B)
+
+### Message IDs
+| ID | Direction | Payload | Role |
+| :--- | :--- | :--- | :--- |
+| `0x1000` | TX | `01` | Hello / session start (inline) |
+| `0x1002` | TX | empty | Version query |
+| `0x100A` | TX | empty | Start tasks |
+| `0x1011` | TX | `00 00 00 c8 01` | Downstream / HULK power config |
+| `0x2003` | TX | `>IIB` + 2600B | Line mask upload (`len`, `0`, `line_idx`) |
+| `0x2000` | TX | `>BB` + `00*12` | Line slot enable/style (`line_idx`, `style`, 14B total) |
+| `0x2004` | TX | `u8` (0–15) | Brightness |
+| `0x3000` | RX/TX | `seq` BE | ACK / completion path (inline) |
+| `0x3001` | TX | `00 00` | Wakeup |
+| `0x3019` | TX/RX | control | Control/state exchange (inline) |
+| `0x5000` | TX (custom) | `>BBHHHHH` + pixels | Planned direct-rect hook (bypassing badge/line limits) |
+
+### Line & Page Model
+- **Capacity:** 18 line slots (`0..17`) per page; each slot uses a 2,600-byte mask.
+- **Lifecycle:** `0x2003` (upload mask) -> drain -> `0x2000` (apply `style`). Blank lines use `00 * 2600` with `style=0x00`.
+- **Limits:** No stock raw-canvas blit; state gates can ACK while skipping queue insertion, and unknown IDs drop.
+
+### Extension Rules
+- Preserve `>BHHI ... \x20` framing, 640B chunking, and `seq` ACK alignment so `EP_INTR_IN` stays in sync.
+- Keep `init()` (`0x1000` -> `0x3001`) intact before sending `0x2003`/`0x2000` or custom `0x5000` payloads.
+
 ## Repo Files
 - `README.md`: Full Cisco KEM family matrix
 - `cookies.md`: Firmware extraction, `dmesg` trace, USB descriptors, factory reset
